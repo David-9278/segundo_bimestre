@@ -28,6 +28,9 @@ export class Vaga {
   private _endereco: string | null = null;
   private _status: StatusVaga = "aberta";
   private _criadoEm?: Date;
+  private _contratadaEm: Date | null = null;
+  private _comissaoPercentual = 0;
+  private _valorComissao = 0;
 
   constructor(
     empresaId: number,
@@ -42,6 +45,9 @@ export class Vaga {
     id?: number,
     criadoEm?: Date,
     categoria?: string | null,
+    contratadaEm?: Date | null,
+    comissaoPercentual = 0,
+    valorComissao = 0,
   ) {
     this.setEmpresaId(empresaId);
     this.setTitulo(titulo);
@@ -55,6 +61,9 @@ export class Vaga {
     this.setStatus(status);
     this._id = id;
     this._criadoEm = criadoEm;
+    this._contratadaEm = contratadaEm ?? null;
+    this._comissaoPercentual = comissaoPercentual;
+    this._valorComissao = valorComissao;
   }
 
   get id() {
@@ -95,6 +104,15 @@ export class Vaga {
   }
   get criadoEm() {
     return this._criadoEm;
+  }
+  get contratadaEm() {
+    return this._contratadaEm;
+  }
+  get comissaoPercentual() {
+    return this._comissaoPercentual;
+  }
+  get valorComissao() {
+    return this._valorComissao;
   }
 
   setEmpresaId(empresaId: number) {
@@ -213,6 +231,9 @@ export class Vaga {
       valorTotal: this.getValorTotal(),
       endereco: this._endereco,
       status: this._status,
+      contratadaEm: this._contratadaEm,
+      comissaoPercentual: this._comissaoPercentual,
+      valorComissao: this._valorComissao,
       criadoEm: this._criadoEm,
     };
   }

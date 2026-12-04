@@ -1477,9 +1477,35 @@ function lerSessao() {
 
         // ---- Empresa ----
         async function htmlPainelEmpresa() {
-            const vagas = await api('/vagas/minhas');
+            const [vagas, assinatura] = await Promise.all([
+                api('/vagas/minhas'),
+                api('/empresas/me/assinatura'),
+            ]);
+            const planoAtual = assinatura.planoAtual;
+            const blocoAssinatura = cartao(`
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <h3 class="font-bold text-slate-800 dark:text-white">Assinatura: ${esc(planoAtual.nome)}</h3>
+                        <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">${brl(planoAtual.precoMensal)} / mês · ${esc(assinatura.contratacoesNoMes)} contratação(ões) confirmada(s) neste mês</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Inclui ${esc(planoAtual.contratacoesSemComissao)} contratações mensais sem comissão; depois, taxa de ${esc(planoAtual.percentualComissao)}% sobre o valor total da vaga.</p>
+                        <p class="text-xs text-amber-700 dark:text-amber-300 mt-2">A assinatura é registrada no sistema, mas ainda não há cobrança automática. A comissão é calculada quando o profissional aceita a vaga e zerada se ela for cancelada; a contratação confirmada continua contando no limite mensal.</p>
+                    </div>
+                </div>
+                <div class="grid md:grid-cols-3 gap-3 mt-4">
+                    ${assinatura.planos.map((plano) => `
+                        <div class="rounded-xl border ${plano.id === planoAtual.id ? 'border-brand-blue dark:border-brand-cyan' : 'border-slate-200 dark:border-slate-600'} p-3">
+                            <p class="font-bold text-slate-800 dark:text-white">${esc(plano.nome)}</p>
+                            <p class="text-sm text-slate-600 dark:text-slate-300">${brl(plano.precoMensal)} / mês</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${esc(plano.contratacoesSemComissao)} sem comissão · ${esc(plano.percentualComissao)}% após o limite</p>
+                            ${plano.id === planoAtual.id
+                                ? '<span class="inline-block mt-2 text-xs font-bold text-brand-blue dark:text-brand-cyan">Plano atual</span>'
+                                : `<div class="mt-2">${btn('Selecionar', `selecionarPlanoEmpresa('${esc(plano.id)}')`, BTN_NEUTRO)}</div>`}
+                        </div>
+                    `).join('')}
+                </div>
+            `);
             if (vagas.length === 0) {
-                return '<p class="text-sm text-slate-500 dark:text-slate-400">Você ainda não publicou vagas. Use “Solicitar Substituto” na página inicial.</p>';
+                return blocoAssinatura + '<p class="text-sm text-slate-500 dark:text-slate-400">Você ainda não publicou vagas. Use “Solicitar Substituto” na página inicial.</p>';
             }
             const detalhes = await Promise.all(vagas.map(async (v) => {
                 const [solicitacoes, avaliacoes] = await Promise.all([
@@ -1489,7 +1515,7 @@ function lerSessao() {
                 return { v, solicitacoes, avaliacoes };
             }));
 
-            return detalhes.map(({ v, solicitacoes, avaliacoes }) => {
+            const cardsVagas = detalhes.map(({ v, solicitacoes, avaliacoes }) => {
                 const contagem = {};
                 solicitacoes.forEach((s) => { contagem[s.status] = (contagem[s.status] || 0) + 1; });
                 const resumo = solicitacoes.length === 0
@@ -1531,6 +1557,10 @@ function lerSessao() {
                         ? '<p class="text-xs text-amber-600 dark:text-amber-300 mt-2">Aguardando cada profissional responder no próprio painel.</p>' : ''}
                     ${v.status === 'preenchida'
                         ? `<p class="text-xs text-green-600 dark:text-green-400 mt-2">Substituição confirmada por ${esc(contratado?.nome || 'um profissional')}. Confirme a conclusão depois do trabalho.</p>` : ''}
+                    ${v.contratadaEm && v.status !== 'cancelada'
+                        ? `<p class="text-xs text-slate-600 dark:text-slate-300 mt-2">Comissão da plataforma: ${esc(v.comissaoPercentual)}% · ${brl(v.valorComissao)}</p>` : ''}
+                    ${v.contratadaEm && v.status === 'cancelada'
+                        ? '<p class="text-xs text-slate-500 dark:text-slate-400 mt-2">Vaga cancelada; comissão não cobrada.</p>' : ''}
                     ${acoes ? `<div class="flex flex-wrap gap-2 mt-3">${acoes}</div>` : ''}
                     ${v.status === 'concluida' && contratado
                         ? `<div class="mt-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-700/50">
@@ -1539,6 +1569,14 @@ function lerSessao() {
                         </div>` : ''}
                 `);
             }).join('');
+            return blocoAssinatura + cardsVagas;
+        }
+
+        function selecionarPlanoEmpresa(plano) {
+            return executar(
+                () => api('/empresas/me/assinatura', { method: 'PUT', body: { plano } }),
+                'Plano atualizado. A cobrança automática ainda não está disponível.',
+            );
         }
 
         function alterarStatusVaga(id, status) {

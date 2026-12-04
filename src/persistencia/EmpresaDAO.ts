@@ -1,5 +1,6 @@
 import { prisma } from "../config/database";
 import { Empresa } from "../dominio/Empresa";
+import type { IdPlanoEmpresa } from "../dominio/PlanoEmpresa";
 import { Vaga } from "../dominio/Vaga";
 
 export class EmpresaDAO {
@@ -12,6 +13,7 @@ export class EmpresaDAO {
         senha: empresa.senha,
         telefone: empresa.telefone,
         cidade: empresa.cidade,
+        plano: empresa.plano,
       },
       include: { vagas: true },
     });
@@ -54,6 +56,7 @@ export class EmpresaDAO {
         senha: empresa.senha,
         telefone: empresa.telefone,
         cidade: empresa.cidade,
+        plano: empresa.plano,
       },
       include: { vagas: true },
     });
@@ -64,6 +67,10 @@ export class EmpresaDAO {
   async deletar(id: number): Promise<boolean> {
     await prisma.empresa.delete({ where: { id } });
     return true;
+  }
+
+  async atualizarPlano(id: number, plano: IdPlanoEmpresa): Promise<void> {
+    await prisma.empresa.update({ where: { id }, data: { plano } });
   }
 
   private mapearVagas(vagas: any[]): Vaga[] {
@@ -80,6 +87,10 @@ export class EmpresaDAO {
         vaga.status,
         vaga.id,
         vaga.criadoEm,
+        vaga.categoria,
+        vaga.contratadaEm,
+        vaga.comissaoPercentual,
+        vaga.valorComissao,
       ),
     ) ?? [];
   }
@@ -95,6 +106,7 @@ export class EmpresaDAO {
       registro.id,
       registro.criadoEm,
       this.mapearVagas(registro.vagas || []),
+      registro.plano,
     );
   }
 }

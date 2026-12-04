@@ -1,5 +1,6 @@
 import { prisma } from "../config/database";
 import { Candidatura } from "../dominio/Candidatura";
+import { PLANOS_EMPRESA } from "../dominio/PlanoEmpresa";
 import { Vaga } from "../dominio/Vaga";
 
 export interface CandidaturaComVaga {
@@ -93,6 +94,10 @@ export class CandidaturaDAO {
         registro.vaga.status,
         registro.vaga.id,
         registro.vaga.criadoEm,
+        registro.vaga.categoria,
+        registro.vaga.contratadaEm,
+        registro.vaga.comissaoPercentual,
+        registro.vaga.valorComissao,
       ),
     }));
   }
@@ -140,9 +145,35 @@ export class CandidaturaDAO {
         });
         if (resposta.count !== 1) throw new AceiteConcorrente();
 
+        const vaga = await tx.vaga.findUniqueOrThrow({
+          where: { id: candidatura.vagaId },
+          include: { empresa: { select: { plano: true } } },
+        });
+        const agora = new Date();
+        const inicioMes = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), 1));
+        const inicioProximoMes = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth() + 1, 1));
+        const contratacoesNoMes = await tx.vaga.count({
+          where: {
+            empresaId: vaga.empresaId,
+            contratadaEm: { gte: inicioMes, lt: inicioProximoMes },
+          },
+        });
+        const plano = PLANOS_EMPRESA[vaga.empresa.plano as keyof typeof PLANOS_EMPRESA];
+        if (!plano) throw new Error(`Plano de assinatura inválido: ${vaga.empresa.plano}`);
+        const percentual = contratacoesNoMes < plano.contratacoesSemComissao
+          ? 0
+          : plano.percentualComissao;
+        const valorTotal = Math.round(vaga.valorHora * vaga.duracaoHoras * 100) / 100;
+        const valorComissao = Math.round(valorTotal * percentual) / 100;
+
         const vagaPreenchida = await tx.vaga.updateMany({
           where: { id: candidatura.vagaId, status: "aberta" },
-          data: { status: "preenchida" },
+          data: {
+            status: "preenchida",
+            contratadaEm: agora,
+            comissaoPercentual: percentual,
+            valorComissao,
+          },
         });
         if (vagaPreenchida.count !== 1) throw new AceiteConcorrente();
 

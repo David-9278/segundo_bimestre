@@ -15,6 +15,7 @@ model Empresa {
   senha    String
   telefone String?
   cidade   String?
+  plano    String   @default("ESSENCIAL")
   criadoEm DateTime @default(now()) @map("criado_em")
 
   vagas Vaga[]
@@ -43,19 +44,22 @@ model Profissional {
 }
 
 model Vaga {
-  id           Int      @id @default(autoincrement())
-  empresaId    Int      @map("empresa_id")
-  empresa      Empresa  @relation(fields: [empresaId], references: [id], onDelete: Cascade)
-  titulo       String
-  categoria    String?
-  descricao    String?
-  dataVaga     DateTime @map("data_vaga")
-  horaInicio   String   @map("hora_inicio")
-  duracaoHoras Int      @map("duracao_horas")
-  valorHora    Float    @map("valor_hora")
-  endereco     String?
-  status       String   @default("aberta")
-  criadoEm     DateTime @default(now()) @map("criado_em")
+  id                 Int       @id @default(autoincrement())
+  empresaId          Int       @map("empresa_id")
+  empresa            Empresa   @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  titulo             String
+  categoria          String?
+  descricao          String?
+  dataVaga           DateTime  @map("data_vaga")
+  horaInicio         String    @map("hora_inicio")
+  duracaoHoras       Int       @map("duracao_horas")
+  valorHora          Float     @map("valor_hora")
+  endereco           String?
+  status             String    @default("aberta")
+  contratadaEm       DateTime? @map("contratada_em")
+  comissaoPercentual Float     @default(0) @map("comissao_percentual")
+  valorComissao      Float     @default(0) @map("valor_comissao")
+  criadoEm           DateTime  @default(now()) @map("criado_em")
 
   candidaturas Candidatura[]
   avaliacoes   Avaliacao[]

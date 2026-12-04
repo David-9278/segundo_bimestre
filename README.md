@@ -86,6 +86,8 @@ Authorization: Bearer <token>
 | POST | `/api/auth/profissionais` | público | Cadastra profissional |
 | POST | `/api/auth/login` | público | Login (`email`, `senha`, `tipo`: EMPRESA ou PROFISSIONAL) |
 | GET | `/api/empresas/me` | empresa | Dados da empresa logada |
+| GET | `/api/empresas/me/assinatura` | empresa | Plano atual, planos disponíveis e contratações confirmadas no mês |
+| PUT | `/api/empresas/me/assinatura` | empresa | Seleciona o plano (`plano`: `ESSENCIAL`, `PROFISSIONAL` ou `PREMIUM`) |
 | GET | `/api/profissionais/me` | profissional | Dados do profissional logado |
 | PATCH | `/api/profissionais/me` | profissional | Atualiza perfil e disponibilidade |
 | GET | `/api/profissionais?categoria=&funcao=` | empresa | Lista profissionais disponíveis por categoria e/ou função |
@@ -112,6 +114,7 @@ Authorization: Bearer <token>
 - **Cadastro e login:** o formulário muda conforme o perfil (CNPJ para empresa; CPF, categoria, função e experiência para profissional).
 - **Solicitar Substituto:** exige conta de empresa; publica a vaga com categoria e permite convidar automaticamente até três profissionais disponíveis daquela categoria ou escolher pessoas manualmente. Profissionais veem a categoria no próprio painel e em cada convite recebido.
 - **Meu painel (empresa):** acompanha o nome e o estado de cada convite. Quando um profissional aceita, a vaga fica preenchida e a empresa vê a confirmação. Depois do trabalho, a empresa conclui a vaga e pode avaliar especificamente o profissional contratado; a nota média dele é atualizada junto da avaliação.
+- **Assinaturas e comissão:** Essencial custa R$ 49/mês e inclui 3 contratações mensais sem comissão (12% nas seguintes); Profissional custa R$ 149/mês e inclui 15 (8% nas seguintes); Premium custa R$ 399/mês e inclui 60 (5% nas seguintes). A franquia é consumida quando o profissional aceita o convite e não é devolvida em caso de cancelamento. A comissão percentual é calculada sobre o valor total da vaga nesse momento e não é cobrada se a vaga for cancelada. O sistema registra o plano escolhido e os valores calculados, mas não há integração de cobrança automática para assinaturas ou comissões.
 - **Meu painel (profissional):** mostra os dados do convite, incluindo a empresa, e permite aceitar para confirmar a participação ou recusar. Ao aceitar, sua disponibilidade é pausada enquanto a vaga estiver em andamento e volta ao ser concluída ou cancelada. Convites são recebidos no painel; não há envio real de e-mail/notificação externa.
 - **Avaliações:** após a empresa concluir uma vaga preenchida, empresa e profissional podem deixar uma nota de 1 a 5 e comentário opcional. Cada parte pode avaliar uma vez por vaga.
 

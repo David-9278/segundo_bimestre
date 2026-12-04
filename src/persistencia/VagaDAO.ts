@@ -54,6 +54,15 @@ export class VagaDAO {
     return registros.map((registro) => this.mapearParaDominio(registro));
   }
 
+  async contarContratacoesDoMes(empresaId: number, inicio: Date, fim: Date): Promise<number> {
+    return prisma.vaga.count({
+      where: {
+        empresaId,
+        contratadaEm: { gte: inicio, lt: fim },
+      },
+    });
+  }
+
   async listarTodas(): Promise<Vaga[]> {
     const registros = await prisma.vaga.findMany();
     return registros.map((registro) => this.mapearParaDominio(registro));
@@ -95,7 +104,10 @@ export class VagaDAO {
     return prisma.$transaction(async (tx) => {
       const resultado = await tx.vaga.updateMany({
         where: { id: vaga.id, status: statusAnterior },
-        data: { status: vaga.status },
+        data: {
+          status: vaga.status,
+          ...(vaga.status === "cancelada" ? { valorComissao: 0 } : {}),
+        },
       });
       if (resultado.count !== 1) return null;
 
@@ -143,6 +155,9 @@ export class VagaDAO {
       registro.id,
       registro.criadoEm,
       registro.categoria,
+      registro.contratadaEm,
+      registro.comissaoPercentual,
+      registro.valorComissao,
     );
   }
 }
